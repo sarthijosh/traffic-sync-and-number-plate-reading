@@ -1,0 +1,6 @@
+{
+  "name": "VahanSight ANPR",
+  "description": "Real-time traffic monitoring, Indian license plate recognition (ANPR), analytics command center, and Python YOLOv8 deployment blueprint.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

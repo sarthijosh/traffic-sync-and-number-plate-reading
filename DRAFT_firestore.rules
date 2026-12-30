@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(val) {
+      return val is string && val in ['Car', 'Motorcycle', 'Bus', 'Truck', 'Auto-Rickshaw', 'Other'];
+    }
+
+    function isValidPlateFormat(val) {
+      return val is string && val in [
+        'Standard State',
+        'BH Series',
+        'Commercial Yellow',
+        'EV Green',
+        'Temporary',
+        'Legacy / Special',
+        'Unverified'
+      ];
+    }
+
+    function isValidValidationStatus(val) {
+      return val is string && val in ['verified', 'review', 'rejected'];
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.role is string && data.role == 'operator'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCamera(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cameraCode', 'name', 'location', 'sourceType', 'sourceLabel',
+          'hasCredentials', 'status', 'entryLineY', 'directionMode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'cameraCode', 'name', 'location', 'sourceType', 'sourceLabel',
+          'hasCredentials', 'status', 'entryLineY', 'directionMode', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.cameraCode is string && data.cameraCode.size() >= 2 && data.cameraCode.size() <= 32
+        && data.cameraCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.sourceType is string && data.sourceType in ['webcam', 'video', 'rtsp']
+        && data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 180
+        && data.hasCredentials is bool
+        && data.status is string && data.status in ['active', 'idle', 'offline', 'edge-only']
+        && data.entryLineY is number && data.entryLineY >= 0.1 && data.entryLineY <= 0.9
+        && data.directionMode is string && data.directionMode in ['top-to-bottom-entry', 'bottom-to-top-entry']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVehicle(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'plateNumber', 'normalizedPlate', 'plateFormat', 'stateCode',
+          'category', 'validationStatus', 'bestConfidence', 'visitCount',
+          'lastCameraId', 'lastCameraName', 'operatorEdited', 'firstSeenAt', 'lastSeenAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'plateNumber', 'normalizedPlate', 'plateFormat', 'stateCode',
+          'category', 'validationStatus', 'bestConfidence', 'visitCount',
+          'lastCameraId', 'lastCameraName', 'operatorEdited', 'firstSeenAt', 'lastSeenAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.plateNumber is string && data.plateNumber.size() >= 4 && data.plateNumber.size() <= 20
+        && data.normalizedPlate is string && data.normalizedPlate.size() >= 4 && data.normalizedPlate.size() <= 20
+        && data.normalizedPlate.matches('^[A-Z0-9]+$')
+        && isValidPlateFormat(data.plateFormat)
+        && data.stateCode is string && data.stateCode.size() <= 8
+        && isValidCategory(data.category)
+        && isValidValidationStatus(data.validationStatus)
+        && data.bestConfidence is number && data.bestConfidence >= 0 && data.bestConfidence <= 1
+        && data.visitCount is number && data.visitCount >= 1
+        && data.lastCameraId is string && isValidId(data.lastCameraId)
+        && data.lastCameraName is string && data.lastCameraName.size() >= 1 && data.lastCameraName.size() <= 80
+        && data.operatorEdited is bool
+        && data.firstSeenAt is timestamp
+        && data.lastSeenAt is timestamp;
+    }
+
+    function isValidDetection(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'vehicleKey', 'plateNumber', 'rawOcrText', 'plateFormat', 'stateCode',
+          'cameraId', 'cameraName', 'category', 'direction', 'trackId',
+          'vehicleConfidence', 'ocrConfidence', 'validationStatus', 'readability',
+          'boxYmin', 'boxXmin', 'boxYmax', 'boxXmax',
+          'hasLocalCrop', 'operatorEdited', 'detectedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'vehicleKey', 'plateNumber', 'rawOcrText', 'plateFormat', 'stateCode',
+          'cameraId', 'cameraName', 'category', 'direction', 'trackId',
+          'vehicleConfidence', 'ocrConfidence', 'validationStatus', 'readability',
+          'boxYmin', 'boxXmin', 'boxYmax', 'boxXmax',
+          'hasLocalCrop', 'operatorEdited', 'detectedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.vehicleKey is string && isValidId(data.vehicleKey)
+        && data.plateNumber is string && data.plateNumber.size() <= 20
+        && data.rawOcrText is string && data.rawOcrText.size() <= 40
+        && isValidPlateFormat(data.plateFormat)
+        && data.stateCode is string && data.stateCode.size() <= 8
+        && data.cameraId is string && isValidId(data.cameraId)
+        && data.cameraName is string && data.cameraName.size() >= 1 && data.cameraName.size() <= 80
+        && isValidCategory(data.category)
+        && data.direction is string && data.direction in ['entry', 'exit', 'unknown']
+        && data.trackId is number && data.trackId >= 0
+        && data.vehicleConfidence is number && data.vehicleConfidence >= 0 && data.vehicleConfidence <= 1
+        && data.ocrConfidence is number && data.ocrConfidence >= 0 && data.ocrConfidence <= 1
+        && isValidValidationStatus(data.validationStatus)
+        && data.readability is string && data.readability in ['clear', 'low-light', 'blurred', 'partial']
+        && data.boxYmin is number && data.boxYmin >= 0 && data.boxYmin <= 1000
+        && data.boxXmin is number && data.boxXmin >= 0 && data.boxXmin <= 1000
+        && data.boxYmax is number && data.boxYmax >= 0 && data.boxYmax <= 1000
+        && data.boxXmax is number && data.boxXmax >= 0 && data.boxXmax <= 1000
+        && data.hasLocalCrop is bool
+        && data.operatorEdited is bool
+        && data.detectedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.keys().hasAll(['ownerId', 'eventType', 'summary', 'targetId', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'eventType', 'summary', 'targetId', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.eventType is string && data.eventType in [
+          'detection_saved', 'plate_edited', 'camera_created', 'camera_updated',
+          'camera_deleted', 'retention_purge', 'settings_updated', 'evaluation_logged'
+        ]
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240
+        && data.targetId is string && data.targetId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'detectionThreshold', 'ocrThreshold', 'duplicateCooldownSec',
+          'frameSkipIntervalSec', 'processingWidth', 'retentionDays',
+          'defaultPreprocessMode', 'saveUnverifiedPlates', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'detectionThreshold', 'ocrThreshold', 'duplicateCooldownSec',
+          'frameSkipIntervalSec', 'processingWidth', 'retentionDays',
+          'defaultPreprocessMode', 'saveUnverifiedPlates', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.detectionThreshold is number && data.detectionThreshold >= 0.15 && data.detectionThreshold <= 0.95
+        && data.ocrThreshold is number && data.ocrThreshold >= 0.15 && data.ocrThreshold <= 0.95
+        && data.duplicateCooldownSec is number && data.duplicateCooldownSec >= 5 && data.duplicateCooldownSec <= 3600
+        && data.frameSkipIntervalSec is number && data.frameSkipIntervalSec >= 1 && data.frameSkipIntervalSec <= 30
+        && data.processingWidth is number && data.processingWidth in [640, 960, 1280]
+        && data.retentionDays is number && data.retentionDays >= 1 && data.retentionDays <= 365
+        && data.defaultPreprocessMode is string && data.defaultPreprocessMode in ['original', 'denoise', 'grayscale', 'adaptive', 'sharpened']
+        && data.saveUnverifiedPlates is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvalCase(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cameraId', 'groundTruthPlate', 'predictedPlate',
+          'groundTruthCategory', 'predictedCategory', 'ocrConfidence',
+          'exactMatch', 'categoryMatch', 'latencyMs', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'cameraId', 'groundTruthPlate', 'predictedPlate',
+          'groundTruthCategory', 'predictedCategory', 'ocrConfidence',
+          'exactMatch', 'categoryMatch', 'latencyMs', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.cameraId is string && isValidId(data.cameraId)
+        && data.groundTruthPlate is string && data.groundTruthPlate.size() <= 20
+        && data.predictedPlate is string && data.predictedPlate.size() <= 20
+        && isValidCategory(data.groundTruthCategory)
+        && isValidCategory(data.predictedCategory)
+        && data.ocrConfidence is number && data.ocrConfidence >= 0 && data.ocrConfidence <= 1
+        && data.exactMatch is bool
+        && data.categoryMatch is bool
+        && data.latencyMs is number && data.latencyMs >= 0
+        && data.createdAt is timestamp;
+    }
+
+    // Operator private PII profile
+    match /users/{userId}/private/{profileId} {
+      allow get: if isOwner(userId) && isValidId(profileId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(profileId) && profileId == 'profile'
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(profileId) && profileId == 'profile'
+        && isValidProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Cameras
+    match /users/{userId}/cameras/{cameraId} {
+      allow get: if isOwner(userId) && isValidId(cameraId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(cameraId)
+        && isValidCamera(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(cameraId)
+        && isValidCamera(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().cameraCode == existing().cameraCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'location', 'sourceType', 'sourceLabel', 'hasCredentials',
+          'status', 'entryLineY', 'directionMode', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(cameraId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Unique Vehicles Registry
+    match /users/{userId}/vehicles/{vehicleKey} {
+      allow get: if isOwner(userId) && isValidId(vehicleKey);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(vehicleKey)
+        && isValidVehicle(incoming(), userId)
+        && incoming().firstSeenAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(vehicleKey)
+        && isValidVehicle(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().normalizedPlate == existing().normalizedPlate
+        && incoming().firstSeenAt == existing().firstSeenAt
+        && incoming().lastSeenAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'visitCount', 'bestConfidence', 'validationStatus', 'lastCameraId', 'lastCameraName', 'lastSeenAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'plateFormat', 'stateCode', 'validationStatus', 'operatorEdited', 'lastSeenAt'
+          ])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(vehicleKey) && existing().ownerId == request.auth.uid;
+    }
+
+    // Detection Records
+    match /users/{userId}/detections/{detectionId} {
+      allow get: if isOwner(userId) && isValidId(detectionId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(detectionId)
+        && isValidDetection(incoming(), userId)
+        && incoming().detectedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(detectionId)
+        && isValidDetection(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().detectedAt == existing().detectedAt
+        && incoming().cameraId == existing().cameraId
+        && incoming().rawOcrText == existing().rawOcrText
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'plateNumber', 'plateFormat', 'stateCode', 'vehicleKey', 'validationStatus', 'operatorEdited'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(detectionId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Immutable Audit Logs (append-only)
+    match /users/{userId}/auditLogs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(logId)
+        && isValidAuditLog(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // System Settings
+    match /users/{userId}/settings/{settingsId} {
+      allow get: if isOwner(userId) && isValidId(settingsId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(settingsId) && settingsId == 'default'
+        && isValidSettings(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(settingsId) && settingsId == 'default'
+        && isValidSettings(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'detectionThreshold', 'ocrThreshold', 'duplicateCooldownSec', 'frameSkipIntervalSec',
+          'processingWidth', 'retentionDays', 'defaultPreprocessMode', 'saveUnverifiedPlates', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Real Evaluation Cases
+    match /users/{userId}/evalCases/{caseId} {
+      allow get: if isOwner(userId) && isValidId(caseId);
+      allow list: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(caseId)
+        && isValidEvalCase(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(caseId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

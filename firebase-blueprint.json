@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "OperatorProfile": {
+      "title": "OperatorProfile",
+      "description": "Private authenticated operator profile containing PII isolated from shared paths.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["operator"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Camera": {
+      "title": "Camera",
+      "description": "Configured traffic camera source with redacted RTSP credentials.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cameraCode": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sourceType": { "type": "string", "enum": ["webcam", "video", "rtsp"] },
+        "sourceLabel": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "hasCredentials": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "idle", "offline", "edge-only"] },
+        "entryLineY": { "type": "number" },
+        "directionMode": { "type": "string", "enum": ["top-to-bottom-entry", "bottom-to-top-entry"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "cameraCode", "name", "location", "sourceType", "sourceLabel", "hasCredentials", "status", "entryLineY", "directionMode", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Unique recognized vehicle registry document aggregated per plate.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plateNumber": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "normalizedPlate": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9]+$" },
+        "plateFormat": { "type": "string", "enum": ["Standard State", "BH Series", "Commercial Yellow", "EV Green", "Temporary", "Legacy / Special", "Unverified"] },
+        "stateCode": { "type": "string", "maxLength": 8 },
+        "category": { "type": "string", "enum": ["Car", "Motorcycle", "Bus", "Truck", "Auto-Rickshaw", "Other"] },
+        "validationStatus": { "type": "string", "enum": ["verified", "review", "rejected"] },
+        "bestConfidence": { "type": "number" },
+        "visitCount": { "type": "number" },
+        "lastCameraId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastCameraName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "operatorEdited": { "type": "boolean" },
+        "firstSeenAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "plateNumber", "normalizedPlate", "plateFormat", "stateCode", "category", "validationStatus", "bestConfidence", "visitCount", "lastCameraId", "lastCameraName", "operatorEdited", "firstSeenAt", "lastSeenAt"]
+    },
+    "DetectionRecord": {
+      "title": "DetectionRecord",
+      "description": "Individual frame detection and OCR event without raw image blobs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vehicleKey": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plateNumber": { "type": "string", "maxLength": 20 },
+        "rawOcrText": { "type": "string", "maxLength": 40 },
+        "plateFormat": { "type": "string", "enum": ["Standard State", "BH Series", "Commercial Yellow", "EV Green", "Temporary", "Legacy / Special", "Unverified"] },
+        "stateCode": { "type": "string", "maxLength": 8 },
+        "cameraId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cameraName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["Car", "Motorcycle", "Bus", "Truck", "Auto-Rickshaw", "Other"] },
+        "direction": { "type": "string", "enum": ["entry", "exit", "unknown"] },
+        "trackId": { "type": "number" },
+        "vehicleConfidence": { "type": "number" },
+        "ocrConfidence": { "type": "number" },
+        "validationStatus": { "type": "string", "enum": ["verified", "review", "rejected"] },
+        "readability": { "type": "string", "enum": ["clear", "low-light", "blurred", "partial"] },
+        "boxYmin": { "type": "number" },
+        "boxXmin": { "type": "number" },
+        "boxYmax": { "type": "number" },
+        "boxXmax": { "type": "number" },
+        "hasLocalCrop": { "type": "boolean" },
+        "operatorEdited": { "type": "boolean" },
+        "detectedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "vehicleKey", "plateNumber", "rawOcrText", "plateFormat", "stateCode", "cameraId", "cameraName", "category", "direction", "trackId", "vehicleConfidence", "ocrConfidence", "validationStatus", "readability", "boxYmin", "boxXmin", "boxYmax", "boxXmax", "hasLocalCrop", "operatorEdited", "detectedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable operational audit event log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "enum": ["detection_saved", "plate_edited", "camera_created", "camera_updated", "camera_deleted", "retention_purge", "settings_updated", "evaluation_logged", "watchlist_alert", "watchlist_created", "watchlist_deleted"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "eventType", "summary", "targetId", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Operator ANPR detection, OCR, deduplication, and retention preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "detectionThreshold": { "type": "number" },
+        "ocrThreshold": { "type": "number" },
+        "duplicateCooldownSec": { "type": "number" },
+        "frameSkipIntervalSec": { "type": "number" },
+        "processingWidth": { "type": "number" },
+        "retentionDays": { "type": "number" },
+        "defaultPreprocessMode": { "type": "string", "enum": ["original", "denoise", "grayscale", "adaptive", "sharpened"] },
+        "saveUnverifiedPlates": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "detectionThreshold", "ocrThreshold", "duplicateCooldownSec", "frameSkipIntervalSec", "processingWidth", "retentionDays", "defaultPreprocessMode", "saveUnverifiedPlates", "updatedAt"]
+    },
+    "EvalCase": {
+      "title": "EvalCase",
+      "description": "Real ground-truth test evaluation record for Precision/Recall/F1/OCR metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cameraId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groundTruthPlate": { "type": "string", "maxLength": 20 },
+        "predictedPlate": { "type": "string", "maxLength": 20 },
+        "groundTruthCategory": { "type": "string", "enum": ["Car", "Motorcycle", "Bus", "Truck", "Auto-Rickshaw", "Other"] },
+        "predictedCategory": { "type": "string", "enum": ["Car", "Motorcycle", "Bus", "Truck", "Auto-Rickshaw", "Other"] },
+        "ocrConfidence": { "type": "number" },
+        "exactMatch": { "type": "boolean" },
+        "categoryMatch": { "type": "boolean" },
+        "latencyMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "cameraId", "groundTruthPlate", "predictedPlate", "groundTruthCategory", "predictedCategory", "ocrConfidence", "exactMatch", "categoryMatch", "latencyMs", "createdAt"]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "Flagged license plate watchlist rule (blacklist, watch, or VIP/authorized).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "normalizedPlate": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "listType": { "type": "string", "enum": ["blacklist", "watch", "vip"] },
+        "reason": { "type": "string", "maxLength": 200 },
+        "alertEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "normalizedPlate", "label", "listType", "reason", "alertEnabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{profileId}": {
+      "schema": { "$ref": "#/entities/OperatorProfile" },
+      "description": "Private operator profile storing PII isolated by owner UID."
+    },
+    "/users/{userId}/cameras/{cameraId}": {
+      "schema": { "$ref": "#/entities/Camera" },
+      "description": "Operator-managed cameras and redacted RTSP source configurations."
+    },
+    "/users/{userId}/vehicles/{vehicleKey}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Unique vehicles registry keyed by normalized plate or track fallback."
+    },
+    "/users/{userId}/detections/{detectionId}": {
+      "schema": { "$ref": "#/entities/DetectionRecord" },
+      "description": "Chronological ANPR vehicle and plate detection records."
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only operational audit logs for edits, purges, and camera events."
+    },
+    "/users/{userId}/settings/{settingsId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Operator threshold, deduplication, resolution, and retention settings."
+    },
+    "/users/{userId}/evalCases/{caseId}": {
+      "schema": { "$ref": "#/entities/EvalCase" },
+      "description": "Ground-truth evaluation samples for OCR and detection metrics."
+    },
+    "/users/{userId}/watchlist/{entryId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "Flagged plates for real-time blacklist, watch, and VIP alerts."
+    }
+  }
+}
